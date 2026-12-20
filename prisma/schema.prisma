@@ -139,9 +139,11 @@ model FunnelNode {
   webhookEndpoint       String?
   splitRatioA           Float?
   conditionExpr         String?
-  // Regras operacionais/QA e sub-fluxo interno (drill-down)
+  // Regras operacionais/QA, especificações de 158 nós estendidos e sub-fluxo interno (drill-down)
   opsRules              Json?
   subflow               Json?
+  nodeSpec              Json?
+  automationConfig      Json?
   productId             String?
   // Camada Fractal (Subfunil vinculado)
   childFunnelId         String?
@@ -564,6 +566,7 @@ model MaestroJob {
   runAt         DateTime
   condition     String    @default("always")
   payload       Json
+  approval      Json?
   status        String    @default("scheduled")
   attempts      Int       @default(0)
   maxAttempts   Int       @default(3)
@@ -620,9 +623,11 @@ model SuppressionEntry {
   id        String   @id @default(cuid())
   brandId   String?
   email     String?
-  phone     String?
-  reason    String   @default("opt_out")
-  createdAt DateTime @default(now())
+  phone          String?
+  reason         String   @default("opt_out")
+  legalBasis     String?
+  sourceFunnelId String?
+  createdAt      DateTime @default(now())
 
   @@index([email])
   @@index([phone])

@@ -303,7 +303,9 @@ function requireScope(requiredScope?: string) {
       return;
     }
 
-    const strictAuth = process.env.API_REQUIRE_AUTH === 'true';
+    const strictAuth =
+      process.env.API_REQUIRE_AUTH === 'true' ||
+      (process.env.NODE_ENV === 'production' && process.env.ALLOW_UNAUTHENTICATED_PROD !== 'true');
     if (!strictAuth && isSameOriginBrowserRequest(req)) {
       next();
       return;
@@ -3170,13 +3172,13 @@ async function startServer() {
     }
   });
 
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'Rota de API não encontrada.' });
-  });
-
   // Modular Production Routes (Auth/RBAC, Health/Logs, GitHub/Vercel, Page QA, Maestro, Backups)
   registerProductionRoutes(app, requireScope);
   registerEnterpriseRoutes(app, requireScope);
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Rota de API não encontrada.' });
+  });
 
   // ============================================================================
   // Vite Middleware (Dev) or Static Production Bundle (Prod)

@@ -9,5 +9,9 @@ server.js
 .aistudio/
 data/ecosystem-snapshots/
 data/auto-backups/
+data/brain-uploads/
+data/funnel-assets/
+data/*.json
+data/*.json.tmp
 .env*
 !.env.example

@@ -4,6 +4,7 @@ import {
   claimInitialOwnerAccount,
   createTeamAccount,
   getAuthStatus,
+  isAuthEnforced,
   loginWithCredentials,
   requireRole,
   resolveUserFromRequest,
@@ -158,12 +159,18 @@ export function registerProductionRoutes(app: Express, requireScope: RequireScop
   // 2. Unified Production Health, AI Budget, Cloud Storage & Logs
   // ========================================================================
   app.get('/api/v1/production/health', requireScope('funnels:read'), (_req, res) => {
+    const mode = getStorageMode();
     res.json({
-      databaseMode: getStorageMode(),
+      databaseMode: mode,
       databaseLabel:
-        getStorageMode() === 'postgresql-prisma'
+        mode === 'postgresql-prisma'
           ? 'PostgreSQL (Prisma) conectado'
           : 'Armazenamento local do servidor (aguardando DATABASE_URL)',
+      storageSummary:
+        mode === 'postgresql-prisma'
+          ? 'Persistência unificada em PostgreSQL via Prisma.'
+          : 'Modo preview local em arquivo JSON (defina DATABASE_URL para PostgreSQL em produção).',
+      authEnforced: isAuthEnforced(),
       storage: getObjectStorageStatus(),
       ai: getAiUsageStatus(),
       deploys: getDeployConnectorsHealth(),

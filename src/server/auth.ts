@@ -139,17 +139,30 @@ export function verifySessionToken(
   }
 }
 
+export function isAuthEnforced(store: AuthStoreFile = readAuthStore()): boolean {
+  if (process.env.API_REQUIRE_AUTH === 'true') return true;
+  if (store.requireLogin) return true;
+  if (Boolean(process.env.ADMIN_PASSCODE?.trim())) return true;
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_UNAUTHENTICATED_PROD !== 'true') {
+    return true;
+  }
+  return false;
+}
+
 export function getAuthStatus(currentUser?: SafeAuthUser | null) {
   const store = readAuthStore();
   const hasEnvPasscode = Boolean(process.env.ADMIN_PASSCODE?.trim());
   const hasAccounts = store.accounts.length > 0;
-  const enforced =
-    process.env.API_REQUIRE_AUTH === 'true' || store.requireLogin || hasEnvPasscode;
+  const failClosedInProd =
+    process.env.NODE_ENV === 'production' && process.env.ALLOW_UNAUTHENTICATED_PROD !== 'true';
+  const enforced = isAuthEnforced(store);
   return {
     claimed: hasAccounts || hasEnvPasscode,
     hasEnvPasscode,
     requireLogin: store.requireLogin,
     enforced,
+    failClosedInProd,
+    needsClaimInProd: failClosedInProd && !hasAccounts && !hasEnvPasscode,
     accountsCount: store.accounts.length,
     currentUser: currentUser ?? null,
     accounts: currentUser?.role === 'owner' || !enforced ? store.accounts.map(toSafeUser) : [],
@@ -312,10 +325,7 @@ export function resolveUserFromRequest(req: Request): SafeAuthUser | null {
 export function requireRole(minRole: WorkspaceRole) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const store = readAuthStore();
-    const enforced =
-      process.env.API_REQUIRE_AUTH === 'true' ||
-      store.requireLogin ||
-      Boolean(process.env.ADMIN_PASSCODE?.trim());
+    const enforced = isAuthEnforced(store);
     const user = resolveUserFromRequest(req);
     if (!enforced && !user) {
       next();
